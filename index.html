@@ -112,9 +112,11 @@
       return num.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
     }
 
-    function formatPct(num) {
-      return num.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
+        function formatPct(num) {
+      const val = (num > 0 && num <= 1) ? num * 100 : num;
+      return val.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
     }
+
 
     function populateFilters() {
       fillSelect("fMonat", "monat", "Alle Monate (Gesamt)");
