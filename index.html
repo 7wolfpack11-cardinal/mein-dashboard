@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kennzahlen Dashboard</title>
-  <script src="https://cloudflare.com"></script>
   <style>
     :root {
       --bg: #f2f2f7;
@@ -39,14 +38,12 @@
 
   <h1>📊 Filial-Kennzahlen</h1>
 
-  <!-- CSV Upload vom iPhone (speichert Daten dauerhaft im Handy-Browser) -->
   <div class="box">
     <label for="csvFile">Monatliche CSV-Datei laden</label>
     <input type="file" id="csvFile" accept=".csv,.txt" />
     <div class="hint" id="statusText">Aktuell: Beispieldaten geladen</div>
   </div>
 
-  <!-- Filter-Dropdowns -->
   <div class="box">
     <label for="fMonat">Monat</label>
     <select id="fMonat"><option value="ALLE">Alle Monate (Gesamt)</option></select>
@@ -58,7 +55,6 @@
     <select id="fZulassung"><option value="ALLE">Alle Zulassungen (Gesamt)</option></select>
   </div>
 
-  <!-- Kennzahlen-Karten -->
   <div class="grid">
     <div class="kpi full">
       <div class="kpi-title">SALDO 1 (GESAMT / AUSWAHL)</div>
@@ -87,21 +83,31 @@
   </div>
 
   <script>
-    // Beispiel-Daten zum sofortigen Testen (werden durch deinen CSV-Upload ersetzt)
     let rawData = [
       { monat: "Januar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "12000,50", Auswurf: "8500,00", Einsätze: "45000,00", Gewinne: "41500,50", Saldo1: "3500,50", "KM Quote": "92,22" },
       { monat: "Januar", Filiale: "Filiale Süd", Zulassung: "Zulassung B", Einwurf: "9800,00", Auswurf: "6200,00", Einsätze: "38000,00", Gewinne: "34400,00", Saldo1: "3600,00", "KM Quote": "90,53" },
       { monat: "Februar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "13100,00", Auswurf: "9100,00", Einsätze: "48000,00", Gewinne: "44000,00", Saldo1: "4000,00", "KM Quote": "91,67" }
     ];
 
-    // Gespeicherte Daten aus dem iPhone-Speicher laden, falls vorhanden
     const saved = localStorage.getItem("dashboardCsvData");
     if (saved) {
       rawData = JSON.parse(saved);
       document.getElementById("statusText").innerText = "Gespeicherte CSV-Daten aktiv (" + rawData.length + " Zeilen)";
     }
 
-    // Deutsche Zahlenformate (z.B. "1.234,56" oder "92,5%") sauber in JS-Zahlen umwandeln
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+      if (lines.length < 2) return [];
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const headers = lines[0].split(sep).map(h => h.replace(/^"|"$/g, "").trim());
+      return lines.slice(1).map(line => {
+        const vals = line.split(sep).map(v => v.replace(/^"|"$/g, "").trim());
+        let obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] || ""; });
+        return obj;
+      });
+    }
+
     function parseNum(val) {
       if (typeof val === "number") return val;
       if (!val) return 0;
@@ -118,7 +124,6 @@
       return num.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
     }
 
-    // Dropdowns dynamisch füllen
     function populateFilters() {
       fillSelect("fMonat", "monat", "Alle Monate (Gesamt)");
       fillSelect("fFiliale", "Filiale", "Alle Filialen (Gesamt)");
@@ -137,7 +142,6 @@
       });
     }
 
-    // Kennzahlen berechnen & anzeigen
     function updateDashboard() {
       const m = document.getElementById("fMonat").value;
       const f = document.getElementById("fFiliale").value;
@@ -173,21 +177,18 @@
       saldoEl.className = "kpi-val " + (sumSaldo1 >= 0 ? "pos" : "neg");
     }
 
-    // CSV-Datei einlesen
     document.getElementById("csvFile").addEventListener("change", function(e) {
       const file = e.target.files[0];
       if (!file) return;
-      Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        complete: function(results) {
-          rawData = results.data;
-          localStorage.setItem("dashboardCsvData", JSON.stringify(rawData));
-          document.getElementById("statusText").innerText = "Geladen: " + file.name + " (" + rawData.length + " Zeilen)";
-          populateFilters();
-          updateDashboard();
-        }
-      });
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        rawData = parseCSV(evt.target.result);
+        localStorage.setItem("dashboardCsvData", JSON.stringify(rawData));
+        document.getElementById("statusText").innerText = "Geladen: " + file.name + " (" + rawData.length + " Zeilen)";
+        populateFilters();
+        updateDashboard();
+      };
+      reader.readAsText(file, "UTF-8");
     });
 
     document.getElementById("fMonat").addEventListener("change", updateDashboard);
