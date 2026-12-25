@@ -7,248 +7,114 @@
   <script>
     const s = document.createElement('script');
     s.src = 'https://' + 'cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js';
+    s.onload = () => loadAutoExcel();
     document.head.appendChild(s);
   </script>
   <style>
-    :root {
-      --bg: #f2f2f7;
-      --card: #ffffff;
-      --text: #1c1c1e;
-      --sub: #6e6e73;
-      --accent: #007aff;
-      --green: #34c759;
-      --red: #ff3b30;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); padding-bottom: 40px; }
-    h1 { font-size: 22px; margin: 0 0 14px 0; text-align: center; }
-    .box { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-    .box-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 4px; text-transform: uppercase; }
-    select, input[type="file"] {
-      width: 100%; padding: 10px; font-size: 16px; border-radius: 10px;
-      border: 1px solid #d1d1d6; background: #fff; margin-bottom: 12px; color: var(--text);
-    }
-    select:last-child { margin-bottom: 0; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .kpi { background: var(--card); border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-    .kpi.full { grid-column: span 2; background: #eaf4ff; border: 1px solid #b8daff; }
-    .kpi-title { font-size: 12px; color: var(--sub); font-weight: 600; margin-bottom: 6px; }
-    .kpi-val { font-size: 20px; font-weight: 700; }
-    .pos { color: var(--green); }
-    .neg { color: var(--red); }
-    .hint { font-size: 12px; color: var(--sub); text-align: center; margin-top: 8px; }
-    .chart-row { margin-bottom: 12px; }
-    .chart-row:last-child { margin-bottom: 0; }
-    .chart-header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-    .bar-bg { width: 100%; height: 12px; background: #e5e5ea; border-radius: 6px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.4s ease; }
+    :root { --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --sub:#6e6e73; --green:#34c759; --red:#ff3b30; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
+    body { margin:0; padding:16px; background:var(--bg); color:var(--text); padding-bottom:40px; }
+    h1 { font-size:22px; margin:0 0 10px 0; text-align:center; }
+    .status { font-size:12px; color:var(--sub); text-align:center; margin-bottom:14px; }
+    .box { background:var(--card); border-radius:14px; padding:14px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+    .box-title { font-size:13px; font-weight:700; margin-bottom:12px; text-transform:uppercase; }
+    label { display:block; font-size:12px; font-weight:600; color:var(--sub); margin-bottom:4px; text-transform:uppercase; }
+    select { width:100%; padding:10px; font-size:16px; border-radius:10px; border:1px solid #d1d1d6; background:#fff; margin-bottom:12px; }
+    select:last-child { margin-bottom:0; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .kpi { background:var(--card); border-radius:14px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+    .kpi.full { grid-column:span 2; background:#eaf4ff; border:1px solid #b8daff; }
+    .kpi-title { font-size:12px; color:var(--sub); font-weight:600; margin-bottom:6px; }
+    .kpi-val { font-size:20px; font-weight:700; }
+    .pos { color:var(--green); } .neg { color:var(--red); }
+    .chart-row { margin-bottom:12px; }
+    .chart-header { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:4px; }
+    .bar-bg { width:100%; height:12px; background:#e5e5ea; border-radius:6px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:6px; transition:width 0.4s ease; }
   </style>
 </head>
 <body>
-
   <h1>📊 Filial-Kennzahlen</h1>
-
-  <div class="box">
-    <label for="dataFile">Excel- oder CSV-Datei laden (.xlsx / .csv)</label>
-    <input type="file" id="dataFile" accept=".xlsx,.xls,.csv,.txt" />
-    <div class="hint" id="statusText">Aktuell: Beispieldaten geladen</div>
-  </div>
+  <div class="status" id="statusText">Lade daten.xlsx...</div>
 
   <div class="box">
     <label for="fMonat">Monat</label>
     <select id="fMonat"><option value="ALLE">Alle Monate (Gesamt)</option></select>
-
     <label for="fFiliale">Filiale</label>
     <select id="fFiliale"><option value="ALLE">Alle Filialen (Gesamt)</option></select>
-
     <label for="fZulassung">Zulassung</label>
     <select id="fZulassung"><option value="ALLE">Alle Zulassungen (Gesamt)</option></select>
   </div>
 
   <div class="grid">
-    <div class="kpi full">
-      <div class="kpi-title">SALDO 1 (GESAMT / AUSWAHL)</div>
-      <div class="kpi-val" id="kSaldo1">0,00 €</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-title">EINWURF</div>
-      <div class="kpi-val" id="kEinwurf">0,00 €</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-title">AUSWURF</div>
-      <div class="kpi-val" id="kAuswurf">0,00 €</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-title">EINSÄTZE</div>
-      <div class="kpi-val" id="kEinsaetze">0,00 €</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-title">GEWINNE</div>
-      <div class="kpi-val" id="kGewinne">0,00 €</div>
-    </div>
-    <div class="kpi full">
-      <div class="kpi-title">KM QUOTE (DURCHSCHNITT)</div>
-      <div class="kpi-val" id="kKmQuote">0,0 %</div>
-    </div>
+    <div class="kpi full"><div class="kpi-title">SALDO 1 (GESAMT / AUSWAHL)</div><div class="kpi-val" id="kSaldo1">0,00 €</div></div>
+    <div class="kpi"><div class="kpi-title">EINWURF</div><div class="kpi-val" id="kEinwurf">0,00 €</div></div>
+    <div class="kpi"><div class="kpi-title">AUSWURF</div><div class="kpi-val" id="kAuswurf">0,00 €</div></div>
+    <div class="kpi"><div class="kpi-title">EINSÄTZE</div><div class="kpi-val" id="kEinsaetze">0,00 €</div></div>
+    <div class="kpi"><div class="kpi-title">GEWINNE</div><div class="kpi-val" id="kGewinne">0,00 €</div></div>
+    <div class="kpi full"><div class="kpi-title">KM QUOTE (DURCHSCHNITT)</div><div class="kpi-val" id="kKmQuote">0,0 %</div></div>
   </div>
 
-  <div class="box">
-    <div class="box-title">📈 Saldo 1 nach Filiale</div>
-    <div id="chartFiliale"></div>
-  </div>
-
-  <div class="box">
-    <div class="box-title">📅 Saldo 1 nach Monat</div>
-    <div id="chartMonat"></div>
-  </div>
+  <div class="box"><div class="box-title">📈 Saldo 1 nach Filiale</div><div id="chartFiliale"></div></div>
+  <div class="box"><div class="box-title">📅 Saldo 1 nach Monat</div><div id="chartMonat"></div></div>
 
   <script>
-    let rawData = [
-      { monat: "Januar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "12000,50", Auswurf: "8500,00", Einsätze: "45000,00", Gewinne: "41500,50", Saldo1: "3500,50", "KM Quote": "0,922" },
-      { monat: "Januar", Filiale: "Filiale Süd", Zulassung: "Zulassung B", Einwurf: "9800,00", Auswurf: "6200,00", Einsätze: "38000,00", Gewinne: "34400,00", Saldo1: "3600,00", "KM Quote": "0,905" },
-      { monat: "Februar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "13100,00", Auswurf: "9100,00", Einsätze: "48000,00", Gewinne: "44000,00", Saldo1: "4000,00", "KM Quote": "0,917" }
-    ];
+    let rawData = [];
+    const parseNum = v => typeof v === "number" ? v : (parseFloat((v||"0").toString().replace(/[€%\s]/g,"").replace(/\./g,"").replace(",",".")) || 0);
+    const fmtEur = n => n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+    const fmtPct = n => ((n>0 && n<=1)?n*100:n).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
 
-    const saved = localStorage.getItem("dashboardExcelData");
-    if (saved) {
-      rawData = JSON.parse(saved);
-      document.getElementById("statusText").innerText = "Gespeicherte Daten aktiv (" + rawData.length + " Zeilen)";
-    }
-
-    function parseNum(val) {
-      if (typeof val === "number") return val;
-      if (!val) return 0;
-      let clean = val.toString().replace(/[€%\s]/g, "").replace(/\./g, "").replace(",", ".");
-      let num = parseFloat(clean);
-      return isNaN(num) ? 0 : num;
-    }
-
-    function formatEuro(num) {
-      return num.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
-    }
-
-    function formatPct(num) {
-      const val = (num > 0 && num <= 1) ? num * 100 : num;
-      return val.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
-    }
-
-    function populateFilters() {
-      fillSelect("fMonat", "monat", "Alle Monate (Gesamt)");
-      fillSelect("fFiliale", "Filiale", "Alle Filialen (Gesamt)");
-      fillSelect("fZulassung", "Zulassung", "Alle Zulassungen (Gesamt)");
-    }
-
-    function fillSelect(selectId, key, defaultLabel) {
-      const sel = document.getElementById(selectId);
-      const uniqueVals = [...new Set(rawData.map(r => (r[key] !== undefined ? r[key].toString().trim() : "")).filter(Boolean))];
-      sel.innerHTML = `<option value="ALLE">${defaultLabel}</option>`;
-      uniqueVals.forEach(v => {
-        const opt = document.createElement("option");
-        opt.value = v;
-        opt.textContent = v;
-        sel.appendChild(opt);
-      });
-    }
-
-    function renderBarChart(containerId, dataList, groupKey, colorHex) {
-      const container = document.getElementById(containerId);
-      const totals = {};
-
-      dataList.forEach(r => {
-        const label = (r[groupKey] !== undefined && r[groupKey].toString().trim() !== "") ? r[groupKey].toString().trim() : "Unbekannt";
-        totals[label] = (totals[label] || 0) + parseNum(r.Saldo1);
-      });
-
-      const entries = Object.entries(totals);
-      if (entries.length === 0) {
-        container.innerHTML = '<div class="hint">Keine Daten für diese Auswahl</div>';
-        return;
+    async function loadAutoExcel() {
+      try {
+        const res = await fetch("daten.xlsx?t=" + Date.now());
+        if (!res.ok) throw new Error("daten.xlsx nicht gefunden");
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+        rawData = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)], { defval: "" });
+        document.getElementById("statusText").innerText = "Live verbunden: daten.xlsx (" + rawData.length + " Zeilen)";
+        fillSelect("fMonat", "monat", "Alle Monate (Gesamt)");
+        fillSelect("fFiliale", "Filiale", "Alle Filialen (Gesamt)");
+        fillSelect("fZulassung", "Zulassung", "Alle Zulassungen (Gesamt)");
+        updateDashboard();
+      } catch (err) {
+        document.getElementById("statusText").innerText = "Hinweis: Bitte daten.xlsx auf GitHub hochladen";
       }
+    }
 
-      const maxVal = Math.max(...entries.map(e => Math.abs(e[1])), 1);
+    function fillSelect(id, key, def) {
+      const sel = document.getElementById(id);
+      const vals = [...new Set(rawData.map(r => (r[key]||"").toString().trim()).filter(Boolean))];
+      sel.innerHTML = `<option value="ALLE">${def}</option>` + vals.map(v => `<option value="${v}">${v}</option>`).join("");
+    }
 
-      container.innerHTML = entries.map(([label, val]) => {
-        const pct = Math.min(100, Math.round((Math.abs(val) / maxVal) * 100));
-        const barColor = val < 0 ? "var(--red)" : colorHex;
-        const valClass = val < 0 ? "neg" : "";
-        return `
-          <div class="chart-row">
-            <div class="chart-header">
-              <span>${label}</span>
-              <span class="${valClass}">${formatEuro(val)}</span>
-            </div>
-            <div class="bar-bg">
-              <div class="bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
+    function renderChart(id, list, key, col) {
+      const totals = {};
+      list.forEach(r => { const k = (r[key]||"Unbekannt").toString().trim(); totals[k] = (totals[k]||0) + parseNum(r.Saldo1); });
+      const entries = Object.entries(totals);
+      const max = Math.max(...entries.map(e => Math.abs(e[1])), 1);
+      document.getElementById(id).innerHTML = entries.map(([k, v]) => `
+        <div class="chart-row">
+          <div class="chart-header"><span>${k}</span><span class="${v<0?'neg':''}">${fmtEur(v)}</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100,Math.round(Math.abs(v)/max*100))}%;background:${v<0?'var(--red)':col}"></div></div>
+        </div>`).join("");
     }
 
     function updateDashboard() {
-      const m = document.getElementById("fMonat").value;
-      const f = document.getElementById("fFiliale").value;
-      const z = document.getElementById("fZulassung").value;
-
-      const filtered = rawData.filter(r => {
-        const rM = r.monat !== undefined ? r.monat.toString().trim() : "";
-        const rF = r.Filiale !== undefined ? r.Filiale.toString().trim() : "";
-        const rZ = r.Zulassung !== undefined ? r.Zulassung.toString().trim() : "";
-        return (m === "ALLE" || rM === m) && (f === "ALLE" || rF === f) && (z === "ALLE" || rZ === z);
-      });
-
-      let sumEinwurf = 0, sumAuswurf = 0, sumEinsaetze = 0, sumGewinne = 0, sumSaldo1 = 0, sumKm = 0;
-
-      filtered.forEach(r => {
-        sumEinwurf += parseNum(r.Einwurf);
-        sumAuswurf += parseNum(r.Auswurf);
-        sumEinsaetze += parseNum(r["Einsätze"]);
-        sumGewinne += parseNum(r.Gewinne);
-        sumSaldo1 += parseNum(r.Saldo1);
-        sumKm += parseNum(r["KM Quote"]);
-      });
-
-      const avgKm = filtered.length > 0 ? (sumKm / filtered.length) : 0;
-
-      document.getElementById("kEinwurf").innerText = formatEuro(sumEinwurf);
-      document.getElementById("kAuswurf").innerText = formatEuro(sumAuswurf);
-      document.getElementById("kEinsaetze").innerText = formatEuro(sumEinsaetze);
-      document.getElementById("kGewinne").innerText = formatEuro(sumGewinne);
-      document.getElementById("kKmQuote").innerText = formatPct(avgKm);
-
-      const saldoEl = document.getElementById("kSaldo1");
-      saldoEl.innerText = formatEuro(sumSaldo1);
-      saldoEl.className = "kpi-val " + (sumSaldo1 >= 0 ? "pos" : "neg");
-
-      renderBarChart("chartFiliale", filtered, "Filiale", "#007aff");
-      renderBarChart("chartMonat", filtered, "monat", "#34c759");
+      const m = document.getElementById("fMonat").value, f = document.getElementById("fFiliale").value, z = document.getElementById("fZulassung").value;
+      const flt = rawData.filter(r => (m==="ALLE"||(r.monat||"").toString().trim()===m) && (f==="ALLE"||(r.Filiale||"").toString().trim()===f) && (z==="ALLE"||(r.Zulassung||"").toString().trim()===z));
+      let ein=0, aus=0, eins=0, gew=0, sal=0, km=0;
+      flt.forEach(r => { ein+=parseNum(r.Einwurf); aus+=parseNum(r.Auswurf); eins+=parseNum(r["Einsätze"]); gew+=parseNum(r.Gewinne); sal+=parseNum(r.Saldo1); km+=parseNum(r["KM Quote"]); });
+      document.getElementById("kEinwurf").innerText = fmtEur(ein);
+      document.getElementById("kAuswurf").innerText = fmtEur(aus);
+      document.getElementById("kEinsaetze").innerText = fmtEur(eins);
+      document.getElementById("kGewinne").innerText = fmtEur(gew);
+      document.getElementById("kKmQuote").innerText = fmtPct(flt.length ? km/flt.length : 0);
+      const sEl = document.getElementById("kSaldo1"); sEl.innerText = fmtEur(sal); sEl.className = "kpi-val " + (sal>=0?"pos":"neg");
+      renderChart("chartFiliale", flt, "Filiale", "#007aff");
+      renderChart("chartMonat", flt, "monat", "#34c759");
     }
 
-    document.getElementById("dataFile").addEventListener("change", function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const sheetName = workbook.SheetNames.at(0);
-        const firstSheet = workbook.Sheets[sheetName];
-        rawData = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-        localStorage.setItem("dashboardExcelData", JSON.stringify(rawData));
-        document.getElementById("statusText").innerText = "Geladen: " + file.name + " (" + rawData.length + " Zeilen)";
-        populateFilters();
-        updateDashboard();
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
-    document.getElementById("fMonat").addEventListener("change", updateDashboard);
-    document.getElementById("fFiliale").addEventListener("change", updateDashboard);
-    document.getElementById("fZulassung").addEventListener("change", updateDashboard);
-
-    populateFilters();
-    updateDashboard();
+    ["fMonat","fFiliale","fZulassung"].forEach(id => document.getElementById(id).addEventListener("change", updateDashboard));
   </script>
 </body>
 </html>
