@@ -112,7 +112,7 @@
       return num.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
     }
 
-        function formatPct(num) {
+      function formatPct(num) {
       const val = (num > 0 && num <= 1) ? num * 100 : num;
       return val.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
     }
