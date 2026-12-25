@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kennzahlen Dashboard</title>
-<script>
-  const s = document.createElement('script');
-  s.src = 'https://' + 'cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js';
-  document.head.appendChild(s);
-</script>
+  <script>
+    const s = document.createElement('script');
+    s.src = 'https://' + 'cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js';
+    document.head.appendChild(s);
+  </script>
   <style>
     :root {
       --bg: #f2f2f7;
@@ -20,16 +20,17 @@
       --red: #ff3b30;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); padding-bottom: 40px; }
     h1 { font-size: 22px; margin: 0 0 14px 0; text-align: center; }
     .box { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .box-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 4px; text-transform: uppercase; }
     select, input[type="file"] {
       width: 100%; padding: 10px; font-size: 16px; border-radius: 10px;
       border: 1px solid #d1d1d6; background: #fff; margin-bottom: 12px; color: var(--text);
     }
     select:last-child { margin-bottom: 0; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .kpi { background: var(--card); border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
     .kpi.full { grid-column: span 2; background: #eaf4ff; border: 1px solid #b8daff; }
     .kpi-title { font-size: 12px; color: var(--sub); font-weight: 600; margin-bottom: 6px; }
@@ -37,6 +38,13 @@
     .pos { color: var(--green); }
     .neg { color: var(--red); }
     .hint { font-size: 12px; color: var(--sub); text-align: center; margin-top: 8px; }
+
+    /* Diagramm-Styling */
+    .chart-row { margin-bottom: 12px; }
+    .chart-row:last-child { margin-bottom: 0; }
+    .chart-header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .bar-bg { width: 100%; height: 12px; background: #e5e5ea; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.4s ease; }
   </style>
 </head>
 <body>
@@ -83,15 +91,27 @@
     </div>
     <div class="kpi full">
       <div class="kpi-title">KM QUOTE (DURCHSCHNITT)</div>
-      <div class="kpi-val" id="kKmQuote">0,00 %</div>
+      <div class="kpi-val" id="kKmQuote">0,0 %</div>
     </div>
+  </div>
+
+  <!-- Diagramm 1: Nach Filiale -->
+  <div class="box">
+    <div class="box-title">📈 Saldo 1 nach Filiale</div>
+    <div id="chartFiliale"></div>
+  </div>
+
+  <!-- Diagramm 2: Nach Monat -->
+  <div class="box">
+    <div class="box-title">📅 Saldo 1 nach Monat</div>
+    <div id="chartMonat"></div>
   </div>
 
   <script>
     let rawData = [
-      { monat: "Januar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "12000,50", Auswurf: "8500,00", Einsätze: "45000,00", Gewinne: "41500,50", Saldo1: "3500,50", "KM Quote": "92,22" },
-      { monat: "Januar", Filiale: "Filiale Süd", Zulassung: "Zulassung B", Einwurf: "9800,00", Auswurf: "6200,00", Einsätze: "38000,00", Gewinne: "34400,00", Saldo1: "3600,00", "KM Quote": "90,53" },
-      { monat: "Februar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "13100,00", Auswurf: "9100,00", Einsätze: "48000,00", Gewinne: "44000,00", Saldo1: "4000,00", "KM Quote": "91,67" }
+      { monat: "Januar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "12000,50", Auswurf: "8500,00", Einsätze: "45000,00", Gewinne: "41500,50", Saldo1: "3500,50", "KM Quote": "0,922" },
+      { monat: "Januar", Filiale: "Filiale Süd", Zulassung: "Zulassung B", Einwurf: "9800,00", Auswurf: "6200,00", Einsätze: "38000,00", Gewinne: "34400,00", Saldo1: "3600,00", "KM Quote": "0,905" },
+      { monat: "Februar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "13100,00", Auswurf: "9100,00", Einsätze: "48000,00", Gewinne: "44000,00", Saldo1: "4000,00", "KM Quote": "0,917" }
     ];
 
     const saved = localStorage.getItem("dashboardExcelData");
@@ -112,11 +132,10 @@
       return num.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
     }
 
-      function formatPct(num) {
+    function formatPct(num) {
       const val = (num > 0 && num <= 1) ? num * 100 : num;
       return val.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
     }
-
 
     function populateFilters() {
       fillSelect("fMonat", "monat", "Alle Monate (Gesamt)");
@@ -134,6 +153,41 @@
         opt.textContent = v;
         sel.appendChild(opt);
       });
+    }
+
+    function renderBarChart(containerId, dataList, groupKey, colorHex) {
+      const container = document.getElementById(containerId);
+      const totals = {};
+
+      dataList.forEach(r => {
+        const label = (r[groupKey] !== undefined && r[groupKey].toString().trim() !== "") ? r[groupKey].toString().trim() : "Unbekannt";
+        totals[label] = (totals[label] || 0) + parseNum(r.Saldo1);
+      });
+
+      const entries = Object.entries(totals);
+      if (entries.length === 0) {
+        container.innerHTML = '<div class="hint">Keine Daten für diese Auswahl</div>';
+        return;
+      }
+
+      const maxVal = Math.max(...entries.map(e => Math.abs(e[1])), 1);
+
+      container.innerHTML = entries.map(([label, val]) => {
+        const pct = Math.min(100, Math.round((Math.abs(val) / maxVal) * 100));
+        const barColor = val < 0 ? "var(--red)" : colorHex;
+        const valClass = val < 0 ? "neg" : "";
+        return `
+          <div class="chart-row">
+            <div class="chart-header">
+              <span>${label}</span>
+              <span class="${valClass}">${formatEuro(val)}</span>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function updateDashboard() {
@@ -170,31 +224,12 @@
       const saldoEl = document.getElementById("kSaldo1");
       saldoEl.innerText = formatEuro(sumSaldo1);
       saldoEl.className = "kpi-val " + (sumSaldo1 >= 0 ? "pos" : "neg");
+
+      // Diagramme aktualisieren
+      renderBarChart("chartFiliale", filtered, "Filiale", "#007aff");
+      renderBarChart("chartMonat", filtered, "monat", "#34c759");
     }
 
     document.getElementById("dataFile").addEventListener("change", function(e) {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        rawData = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-        localStorage.setItem("dashboardExcelData", JSON.stringify(rawData));
-        document.getElementById("statusText").innerText = "Geladen: " + file.name + " (" + rawData.length + " Zeilen)";
-        populateFilters();
-        updateDashboard();
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
-    document.getElementById("fMonat").addEventListener("change", updateDashboard);
-    document.getElementById("fFiliale").addEventListener("change", updateDashboard);
-    document.getElementById("fZulassung").addEventListener("change", updateDashboard);
-
-    populateFilters();
-    updateDashboard();
-  </script>
-</body>
-</html>
