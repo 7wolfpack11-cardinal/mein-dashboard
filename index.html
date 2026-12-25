@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kennzahlen Dashboard</title>
+  <script src="https://sheetjs.com"></script>
   <style>
     :root {
       --bg: #f2f2f7;
@@ -39,8 +40,8 @@
   <h1>📊 Filial-Kennzahlen</h1>
 
   <div class="box">
-    <label for="csvFile">Monatliche CSV-Datei laden</label>
-    <input type="file" id="csvFile" accept=".csv,.txt" />
+    <label for="dataFile">Excel- oder CSV-Datei laden (.xlsx / .csv)</label>
+    <input type="file" id="dataFile" accept=".xlsx,.xls,.csv,.txt" />
     <div class="hint" id="statusText">Aktuell: Beispieldaten geladen</div>
   </div>
 
@@ -89,23 +90,10 @@
       { monat: "Februar", Filiale: "Filiale Nord", Zulassung: "Zulassung A", Einwurf: "13100,00", Auswurf: "9100,00", Einsätze: "48000,00", Gewinne: "44000,00", Saldo1: "4000,00", "KM Quote": "91,67" }
     ];
 
-    const saved = localStorage.getItem("dashboardCsvData");
+    const saved = localStorage.getItem("dashboardExcelData");
     if (saved) {
       rawData = JSON.parse(saved);
-      document.getElementById("statusText").innerText = "Gespeicherte CSV-Daten aktiv (" + rawData.length + " Zeilen)";
-    }
-
-    function parseCSV(text) {
-      const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
-      if (lines.length < 2) return [];
-      const sep = lines[0].includes(";") ? ";" : ",";
-      const headers = lines[0].split(sep).map(h => h.replace(/^"|"$/g, "").trim());
-      return lines.slice(1).map(line => {
-        const vals = line.split(sep).map(v => v.replace(/^"|"$/g, "").trim());
-        let obj = {};
-        headers.forEach((h, i) => { obj[h] = vals[i] || ""; });
-        return obj;
-      });
+      document.getElementById("statusText").innerText = "Gespeicherte Daten aktiv (" + rawData.length + " Zeilen)";
     }
 
     function parseNum(val) {
@@ -132,7 +120,7 @@
 
     function fillSelect(selectId, key, defaultLabel) {
       const sel = document.getElementById(selectId);
-      const uniqueVals = [...new Set(rawData.map(r => (r[key] || "").trim()).filter(Boolean))];
+      const uniqueVals = [...new Set(rawData.map(r => (r[key] !== undefined ? r[key].toString().trim() : "")).filter(Boolean))];
       sel.innerHTML = `<option value="ALLE">${defaultLabel}</option>`;
       uniqueVals.forEach(v => {
         const opt = document.createElement("option");
@@ -148,9 +136,10 @@
       const z = document.getElementById("fZulassung").value;
 
       const filtered = rawData.filter(r => {
-        return (m === "ALLE" || (r.monat || "").trim() === m) &&
-               (f === "ALLE" || (r.Filiale || "").trim() === f) &&
-               (z === "ALLE" || (r.Zulassung || "").trim() === z);
+        const rM = r.monat !== undefined ? r.monat.toString().trim() : "";
+        const rF = r.Filiale !== undefined ? r.Filiale.toString().trim() : "";
+        const rZ = r.Zulassung !== undefined ? r.Zulassung.toString().trim() : "";
+        return (m === "ALLE" || rM === m) && (f === "ALLE" || rF === f) && (z === "ALLE" || rZ === z);
       });
 
       let sumEinwurf = 0, sumAuswurf = 0, sumEinsaetze = 0, sumGewinne = 0, sumSaldo1 = 0, sumKm = 0;
@@ -177,18 +166,21 @@
       saldoEl.className = "kpi-val " + (sumSaldo1 >= 0 ? "pos" : "neg");
     }
 
-    document.getElementById("csvFile").addEventListener("change", function(e) {
+    document.getElementById("dataFile").addEventListener("change", function(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(evt) {
-        rawData = parseCSV(evt.target.result);
-        localStorage.setItem("dashboardCsvData", JSON.stringify(rawData));
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        rawData = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+        localStorage.setItem("dashboardExcelData", JSON.stringify(rawData));
         document.getElementById("statusText").innerText = "Geladen: " + file.name + " (" + rawData.length + " Zeilen)";
         populateFilters();
         updateDashboard();
       };
-      reader.readAsText(file, "UTF-8");
+      reader.readAsArrayBuffer(file);
     });
 
     document.getElementById("fMonat").addEventListener("change", updateDashboard);
