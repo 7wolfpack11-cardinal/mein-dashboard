@@ -76,7 +76,6 @@
         const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
         rawData = XLSX.utils.sheet_to_json(wb.Sheets.at ? wb.Sheets[wb.SheetNames.at(0)] : wb.Sheets[wb.SheetNames[0]], 
       { defval: "", raw: false:rawData = XLSX.utils.sheet_to_json(wb.Sheets.at ? wb.Sheets[wb.SheetNames.at(0)] : wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false });
-       });
         document.getElementById("statusText").innerText = "Live verbunden: daten.xlsx (" + rawData.length + " Zeilen)";
         syncFilters("INIT");
         updateDashboard();
