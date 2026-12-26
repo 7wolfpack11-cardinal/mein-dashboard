@@ -11,25 +11,28 @@
     document.head.appendChild(s);
   </script>
   <style>
-    :root { --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --sub:#6e6e73; --green:#34c759; --red:#ff3b30; }
+    :root { --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --sub:#6e6e73; --border:#d1d1d6; --bar:#e5e5ea; --hi-bg:#eaf4ff; --hi-bd:#b8daff; --green:#34c759; --red:#ff3b30; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#000000; --card:#1c1c1e; --text:#f2f2f7; --sub:#98989d; --border:#38383a; --bar:#2c2c2e; --hi-bg:#0a2540; --hi-bd:#1e4976; }
+    }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
     body { margin:0; padding:16px; background:var(--bg); color:var(--text); padding-bottom:40px; }
-    h1 { font-size:22px; margin:0 0 10px 0; text-align:center; }
+    h1 { font-size:22px; margin:0 0 8px 0; text-align:center; }
     .status { font-size:12px; color:var(--sub); text-align:center; margin-bottom:14px; }
-    .box { background:var(--card); border-radius:14px; padding:14px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+    .box { background:var(--card); border-radius:14px; padding:14px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
     .box-title { font-size:13px; font-weight:700; margin-bottom:12px; text-transform:uppercase; }
     label { display:block; font-size:12px; font-weight:600; color:var(--sub); margin-bottom:4px; text-transform:uppercase; }
-    select { width:100%; padding:10px; font-size:16px; border-radius:10px; border:1px solid #d1d1d6; background:#fff; margin-bottom:12px; }
+    select { width:100%; padding:10px; font-size:16px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); margin-bottom:12px; }
     select:last-child { margin-bottom:0; }
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
-    .kpi { background:var(--card); border-radius:14px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
-    .kpi.full { grid-column:span 2; background:#eaf4ff; border:1px solid #b8daff; }
+    .kpi { background:var(--card); border-radius:14px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+    .kpi.full { grid-column:span 2; background:var(--hi-bg); border:1px solid var(--hi-bd); }
     .kpi-title { font-size:12px; color:var(--sub); font-weight:600; margin-bottom:6px; }
     .kpi-val { font-size:20px; font-weight:700; }
     .pos { color:var(--green); } .neg { color:var(--red); }
     .chart-row { margin-bottom:12px; }
     .chart-header { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:4px; }
-    .bar-bg { width:100%; height:12px; background:#e5e5ea; border-radius:6px; overflow:hidden; }
+    .bar-bg { width:100%; height:12px; background:var(--bar); border-radius:6px; overflow:hidden; }
     .bar-fill { height:100%; border-radius:6px; transition:width 0.4s ease; }
   </style>
 </head>
@@ -55,9 +58,21 @@
     <div class="kpi full"><div class="kpi-title">KM QUOTE (DURCHSCHNITT)</div><div class="kpi-val" id="kKmQuote">0,0 %</div></div>
   </div>
 
-  <div class="box"><div class="box-title">📈 Saldo 1 nach Filiale</div><div id="chartFiliale"></div></div>
-  <div class="box"><div class="box-title">🏷️ Saldo 1 nach Zulassung & Filiale</div><div id="chartZulassung"></div></div>
-  <div class="box"><div class="box-title">📅 Saldo 1 nach Monat</div><div id="chartMonat"></div></div>
+  <div class="box">
+    <label for="chartMetric">Kennzahl in den Diagrammen anzeigen</label>
+    <select id="chartMetric">
+      <option value="Saldo1">Saldo 1 (€)</option>
+      <option value="Einsätze">Einsätze (€)</option>
+      <option value="Gewinne">Gewinne (€)</option>
+      <option value="Einwurf">Einwurf (€)</option>
+      <option value="Auswurf">Auswurf (€)</option>
+      <option value="KM Quote">KM Quote (%)</option>
+    </select>
+  </div>
+
+  <div class="box"><div class="box-title" id="tFiliale">📈 Saldo 1 nach Filiale</div><div id="chartFiliale"></div></div>
+  <div class="box"><div class="box-title" id="tZulassung">🏷️ Saldo 1 nach Zulassung & Filiale</div><div id="chartZulassung"></div></div>
+  <div class="box"><div class="box-title" id="tMonat">📅 Saldo 1 nach Monat</div><div id="chartMonat"></div></div>
 
   <script>
     let rawData = [];
@@ -65,8 +80,9 @@
     const getFil = r => (r.Filiale ?? r.filiale ?? "").toString().trim();
     const getZul = r => (r.Zulassung ?? r.zulassung ?? "").toString().trim();
     const parseNum = v => typeof v === "number" ? v : (parseFloat((v||"0").toString().replace(/[€%\s]/g,"").replace(/\./g,"").replace(",",".")) || 0);
+    const normPct = n => (n>0 && n<=1) ? n*100 : n;
     const fmtEur = n => n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
-    const fmtPct = n => ((n>0 && n<=1)?n*100:n).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
+    const fmtPct = n => normPct(n).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
 
     async function loadAutoExcel() {
       try {
@@ -74,10 +90,7 @@
         if (!res.ok) throw new Error();
         const buf = await res.arrayBuffer();
         const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
-               rawData = XLSX.utils.sheet_to_json(wb.Sheets.at ? wb.Sheets[wb.SheetNames.at(0)] : wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false });
-
-
-    
+        rawData = XLSX.utils.sheet_to_json(wb.Sheets.at ? wb.Sheets[wb.SheetNames.at(0)] : wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false });
         document.getElementById("statusText").innerText = "Live verbunden: daten.xlsx (" + rawData.length + " Zeilen)";
         syncFilters("INIT");
         updateDashboard();
@@ -94,55 +107,62 @@
     }
 
     function syncFilters(changed) {
-      const mSel = document.getElementById("fMonat").value;
-      const fSel = document.getElementById("fFiliale").value;
-      const zSel = document.getElementById("fZulassung").value;
-
+      const fSel = document.getElementById("fFiliale").value, zSel = document.getElementById("fZulassung").value;
       if (changed === "INIT") {
         fillDropdown("fMonat", rawData.map(getMonat), "Alle Monate (Gesamt)", "ALLE");
         fillDropdown("fFiliale", rawData.map(getFil), "Alle Filialen (Gesamt)", "ALLE");
         fillDropdown("fZulassung", rawData.map(getZul), "Alle Zulassungen (Gesamt)", "ALLE");
-        return;
-      }
-      if (changed === "fFiliale") {
+      } else if (changed === "fFiliale") {
         const sub = fSel === "ALLE" ? rawData : rawData.filter(r => getFil(r) === fSel);
         fillDropdown("fZulassung", sub.map(getZul), "Alle Zulassungen (Gesamt)", zSel);
-      }
-      if (changed === "fZulassung") {
+      } else if (changed === "fZulassung") {
         const sub = zSel === "ALLE" ? rawData : rawData.filter(r => getZul(r) === zSel);
         fillDropdown("fFiliale", sub.map(getFil), "Alle Filialen (Gesamt)", fSel);
       }
     }
 
-    function renderChart(id, list, labelFn, col) {
-      const totals = {};
-      list.forEach(r => { const k = labelFn(r) || "Unbekannt"; totals[k] = (totals[k]||0) + parseNum(r.Saldo1); });
-      const entries = Object.entries(totals);
+    function renderChart(id, list, labelFn, metric, col) {
+      const groups = {};
+      const isPct = metric === "KM Quote";
+      list.forEach(r => {
+        const k = labelFn(r) || "Unbekannt";
+        if (!groups[k]) groups[k] = { sum: 0, cnt: 0 };
+        groups[k].sum += isPct ? normPct(parseNum(r[metric])) : parseNum(r[metric]);
+        groups[k].cnt += 1;
+      });
+      const entries = Object.entries(groups).map(([k, g]) => [k, isPct ? (g.sum / g.cnt) : g.sum]);
       const max = Math.max(...entries.map(e => Math.abs(e[1])), 1);
       document.getElementById(id).innerHTML = entries.map(([k, v]) => `
         <div class="chart-row">
-          <div class="chart-header"><span>${k}</span><span class="${v<0?'neg':''}">${fmtEur(v)}</span></div>
+          <div class="chart-header"><span>${k}</span><span class="${v<0?'neg':''}">${isPct ? fmtPct(v) : fmtEur(v)}</span></div>
           <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100,Math.round(Math.abs(v)/max*100))}%;background:${v<0?'var(--red)':col}"></div></div>
         </div>`).join("");
     }
 
     function updateDashboard() {
       const m = document.getElementById("fMonat").value, f = document.getElementById("fFiliale").value, z = document.getElementById("fZulassung").value;
+      const metric = document.getElementById("chartMetric").value;
       const flt = rawData.filter(r => (m==="ALLE"||getMonat(r)===m) && (f==="ALLE"||getFil(r)===f) && (z==="ALLE"||getZul(r)===z));
       let ein=0, aus=0, eins=0, gew=0, sal=0, km=0;
-      flt.forEach(r => { ein+=parseNum(r.Einwurf); aus+=parseNum(r.Auswurf); eins+=parseNum(r["Einsätze"]); gew+=parseNum(r.Gewinne); sal+=parseNum(r.Saldo1); km+=parseNum(r["KM Quote"]); });
+      flt.forEach(r => { ein+=parseNum(r.Einwurf); aus+=parseNum(r.Auswurf); eins+=parseNum(r["Einsätze"]); gew+=parseNum(r.Gewinne); sal+=parseNum(r.Saldo1); km+=normPct(parseNum(r["KM Quote"])); });
       document.getElementById("kEinwurf").innerText = fmtEur(ein);
       document.getElementById("kAuswurf").innerText = fmtEur(aus);
       document.getElementById("kEinsaetze").innerText = fmtEur(eins);
       document.getElementById("kGewinne").innerText = fmtEur(gew);
       document.getElementById("kKmQuote").innerText = fmtPct(flt.length ? km/flt.length : 0);
       const sEl = document.getElementById("kSaldo1"); sEl.innerText = fmtEur(sal); sEl.className = "kpi-val " + (sal>=0?"pos":"neg");
-      renderChart("chartFiliale", flt, getFil, "#007aff");
-      renderChart("chartZulassung", flt, r => `${getZul(r)} (${getFil(r)})`, "#ff9500");
-      renderChart("chartMonat", flt, getMonat, "#34c759");
+
+      document.getElementById("tFiliale").innerText = `📈 ${metric} nach Filiale`;
+      document.getElementById("tZulassung").innerText = `🏷️ ${metric} nach Zulassung & Filiale`;
+      document.getElementById("tMonat").innerText = `📅 ${metric} nach Monat`;
+
+      renderChart("chartFiliale", flt, getFil, metric, "#007aff");
+      renderChart("chartZulassung", flt, r => `${getZul(r)} (${getFil(r)})`, metric, "#ff9500");
+      renderChart("chartMonat", flt, getMonat, metric, "#34c759");
     }
 
     ["fMonat","fFiliale","fZulassung"].forEach(id => document.getElementById(id).addEventListener("change", () => { syncFilters(id); updateDashboard(); }));
+    document.getElementById("chartMetric").addEventListener("change", updateDashboard);
   </script>
 </body>
 </html>
